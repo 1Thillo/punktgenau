@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.0](https://github.com/1Thillo/punktgenau/compare/v0.13.0...v0.14.0) (2026-12-04)
+
+
+### Features
+
+* **update:** App-Update über GitHub-Releases ([8c55d5d](https://github.com/1Thillo/punktgenau/commit/8c55d5d3c44977b332475e1a4f31902e0db7af49))
+* **update:** App-Update über GitHub-Releases ([a83c62f](https://github.com/1Thillo/punktgenau/commit/a83c62f041e50ccb5e76999309deb9bbf1fc675a)), closes [#68](https://github.com/1Thillo/punktgenau/issues/68)
+
 ## [0.13.0](https://github.com/1Thillo/punktgenau/compare/v0.12.0...v0.13.0) (2026-11-27)
 
 
