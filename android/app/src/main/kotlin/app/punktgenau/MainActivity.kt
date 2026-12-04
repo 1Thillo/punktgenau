@@ -66,6 +66,9 @@ import app.punktgenau.ui.FollowScreen
 import app.punktgenau.ui.FavoritesScreen
 import app.punktgenau.ui.SpielberichtScreen
 import kotlinx.coroutines.launch
+import app.punktgenau.data.update.UpdateController
+import app.punktgenau.data.update.UpdateInstaller
+import app.punktgenau.data.update.UpdateRepository
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -120,6 +123,17 @@ private fun Root(app: PunktgenauApp, mode: ThemeMode, onMode: (ThemeMode) -> Uni
     var ui by remember { mutableStateOf<StartUi>(StartUi.Loading) }
     val scope = rememberCoroutineScope()
     val calc = remember { CalculatorState(app.defaultAge) }
+    // Die Berechtigung „Unbekannte Apps installieren“ wird bei jeder Rückkehr in die App neu gelesen.
+    var canInstallUpdates by remember { mutableStateOf(UpdateInstaller.canInstall(app)) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        canInstallUpdates = UpdateInstaller.canInstall(app)
+    }
+    val updates = remember {
+        UpdateController(
+            UpdateRepository(app.updateClient, java.io.File(app.cacheDir, "updates")),
+            installedCode = { UpdateInstaller.installedVersionCode(app) },
+        )
+    }
     // Schalter für Spielbenachrichtigungen; als Compose-Zustand, damit die Anzeige sofort mitzieht.
     var alertsOn by remember { mutableStateOf(app.alertsEnabled) }
     // Erlaubnis für Benachrichtigungen (Android 13 und neuer). Das Ergebnis braucht es nicht: der Lauf prüft sie selbst.
@@ -177,6 +191,8 @@ private fun Root(app: PunktgenauApp, mode: ThemeMode, onMode: (ThemeMode) -> Uni
 
     LaunchedEffect(Unit) {
         if (app.jar.hasAuthCookie()) refresh() else ui = StartUi.LoggedOut
+        // Höchstens einmal am Tag im Hintergrund nach einer neuen Version sehen.
+        if (app.updateCheckDue()) { app.markUpdateChecked(); updates.check() }
     }
 
     // Zurück-Geste: erst den obersten Bildschirm schließen, dann zum Start-Reiter, erst dort verlässt sie die App.
@@ -298,6 +314,13 @@ private fun Root(app: PunktgenauApp, mode: ThemeMode, onMode: (ThemeMode) -> Uni
                     onOpenClub = { scope.launch { app.teams.ownClubNr()?.let { stack.add(Dest.Club(it)) } } },
                     onOpenSpieltag = { stack.add(Dest.Spieltag()) },
                     onOpenFavorites = { stack.add(Dest.Favorites) },
+                    update = updates.state,
+                    installedName = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrDefault("") ?: "",
+                    canInstall = canInstallUpdates,
+                    onUpdateCheck = { scope.launch { updates.check() } },
+                    onUpdateDownload = { a -> scope.launch { updates.download(a.release) } },
+                    onUpdateInstall = { r -> UpdateInstaller.install(app, r.apk) },
+                    onAllowInstall = { UpdateInstaller.openInstallPermissionSettings(app) },
                     alertsOn = alertsOn,
                     onAlertsChange = { on ->
                         if (on && android.os.Build.VERSION.SDK_INT >= 33) {

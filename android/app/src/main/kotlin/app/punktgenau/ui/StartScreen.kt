@@ -81,6 +81,13 @@ fun StartScreen(
     onOpenFavorites: () -> Unit,
     alertsOn: Boolean,
     onAlertsChange: (Boolean) -> Unit,
+    update: app.punktgenau.data.update.UpdateUi = app.punktgenau.data.update.UpdateUi.Idle,
+    installedName: String = "",
+    canInstall: Boolean = false,
+    onUpdateCheck: () -> Unit = {},
+    onUpdateDownload: (app.punktgenau.data.update.UpdateUi.Available) -> Unit = {},
+    onUpdateInstall: (app.punktgenau.data.update.UpdateUi.Ready) -> Unit = {},
+    onAllowInstall: () -> Unit = {},
 ) {
     PullToRefreshBox(isRefreshing = ui == StartUi.Loading, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
     Column(
@@ -160,6 +167,7 @@ fun StartScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemeMode.entries.forEach { m -> FilterChip(themeMode == m, { onThemeChange(m) }, { Text(m.label) }) }
         }
+        UpdateCard(update, installedName, canInstall, onUpdateCheck, onUpdateDownload, onUpdateInstall, onAllowInstall)
         if (ui is StartUi.Shown) {
             SectionLabel("Konto")
             OutlinedButton(onLogout, Modifier.fillMaxWidth()) { Text("Abmelden und Daten löschen") }
