@@ -39,6 +39,22 @@ class PunktgenauApp : Application() {
     val advancedSearch by lazy { app.punktgenau.data.AdvancedSearchRepository(session, baseUrl) }
     val profiles by lazy { ProfileRepository(session, baseUrl) }
 
+    /** Eigener Client für GitHub-Releases: ohne Cookies von mytischtennis.de. */
+    val updateClient by lazy {
+        okhttp3.OkHttpClient.Builder()
+            .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+    }
+
+    /** Letzte Update-Prüfung (Epoch-ms), für die tägliche Prüfung. */
+    fun updateCheckDue(now: Long = System.currentTimeMillis()): Boolean =
+        now - prefs.getLong("update_checked_at", 0L) > 24L * 60 * 60 * 1000
+
+    fun markUpdateChecked() {
+        prefs.edit().putLong("update_checked_at", System.currentTimeMillis()).apply()
+    }
+
     /** Standard-Altersklasse des Rechners; gilt beim Start der App und wird in den Einstellungen gesetzt. */
     var defaultAge: app.punktgenau.domain.AgeGroup
         get() = app.punktgenau.domain.parseAgeGroup(prefs.getString("default_age", null))
